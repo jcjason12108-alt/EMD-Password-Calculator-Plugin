@@ -1,9 +1,9 @@
 === EMD Password Calculator ===
 Contributors: jasoncox
 Requires at least: 5.2
-Tested up to: 7.0
+Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.2.8
+Stable tag: 2.2.9
 License: GPLv2 or later
 
 Displays EMD passwords for today, yesterday, or a selected date based on lodge rules (UTC).
@@ -18,6 +18,9 @@ Use the shortcode `[emd_password_calc]` to render the calculator (UTC). It compu
 Password format: `<last digit of digit sum> <last digit of year> <day reversed>`.
 
 == Changelog ==
+= 2.2.9 =
+* Updated WordPress compatibility metadata to 7.1.
+
 = 2.2.8 =
 * Added a date picker below the existing calculations to show the password and calculation for any selected UTC date.
 
