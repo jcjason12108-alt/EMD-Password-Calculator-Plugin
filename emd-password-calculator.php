@@ -3,9 +3,9 @@
  * Plugin Name: EMD Password Calculator
  * Plugin URI: https://github.com/jcjason12108-alt/EMD-Password-Calculator-Plugin/
  * Description: Displays EMD passwords for today, yesterday, or a selected date (UTC), with calculation breakdowns.
- * Version: 2.2.8
+ * Version: 2.2.9
  * Requires at least: 5.2
- * Tested up to: 7.0
+ * Tested up to: 7.1
  * Requires PHP: 7.4
  * Author: Jason Cox
  * Author URI: https://iamll706.org
@@ -16,7 +16,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'EMD_PWC_VERSION', '2.2.8' );
+define( 'EMD_PWC_VERSION', '2.2.9' );
 define( 'EMD_PWC_URL', plugin_dir_url( __FILE__ ) );
 define( 'EMD_PWC_PATH', plugin_dir_path( __FILE__ ) );
 
