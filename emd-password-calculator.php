@@ -2,8 +2,8 @@
 /**
  * Plugin Name: EMD Password Calculator
  * Plugin URI: https://github.com/jcjason12108-alt/EMD-Password-Calculator-Plugin/
- * Description: Displays today’s and yesterday’s EMD password (UTC). Includes an accessible calculation breakdown.
- * Version: 2.2.7
+ * Description: Displays EMD passwords for today, yesterday, or a selected date (UTC), with calculation breakdowns.
+ * Version: 2.2.8
  * Requires at least: 5.2
  * Tested up to: 7.0
  * Requires PHP: 7.4
@@ -16,7 +16,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'EMD_PWC_VERSION', '2.2.7' );
+define( 'EMD_PWC_VERSION', '2.2.8' );
 define( 'EMD_PWC_URL', plugin_dir_url( __FILE__ ) );
 define( 'EMD_PWC_PATH', plugin_dir_path( __FILE__ ) );
 
@@ -95,6 +95,9 @@ function emd_pwc_shortcode( $atts ) {
         'year'             => __( 'Year', 'emd-password-calculator' ),
         'example'          => __( 'Calculation', 'emd-password-calculator' ),
         'todaysDate'      => __( "Today's Date (UTC)", 'emd-password-calculator' ),
+        'selectedDate'    => __( 'Selected Date (UTC)', 'emd-password-calculator' ),
+        'chooseDate'      => __( 'Choose a date to see its password.', 'emd-password-calculator' ),
+        'invalidDate'     => __( 'Enter a valid date.', 'emd-password-calculator' ),
         'writeDown'       => __( 'Write down the red numbers right to left', 'emd-password-calculator' ),
         'passwordEq'      => __( 'Password', 'emd-password-calculator' ),
         'legend'          => __( 'Last digit of the sum, last digit of the year, day reversed', 'emd-password-calculator' ),
@@ -126,6 +129,14 @@ function emd_pwc_shortcode( $atts ) {
                 <button class="emd-pwc-toggle" aria-expanded="false" aria-controls="emd-pwc-yest-calc" id="emd-pwc-yest-toggle"></button>
                 <div class="emd-pwc-calc" id="emd-pwc-yest-calc" hidden></div>
             </div>
+        </div>
+
+        <div class="emd-pwc-selected">
+            <label class="emd-pwc-label" for="emd-pwc-date"><?php echo esc_html__( 'Calculate for a date (UTC)', 'emd-password-calculator' ); ?></label>
+            <input class="emd-pwc-date" type="date" id="emd-pwc-date" />
+            <div class="emd-pwc-pass emd-pwc-pass-empty" id="emd-pwc-selected-pass" role="status" aria-live="polite"><?php echo esc_html__( 'Choose a date to see its password.', 'emd-password-calculator' ); ?></div>
+            <button class="emd-pwc-toggle" type="button" aria-expanded="false" aria-controls="emd-pwc-selected-calc" id="emd-pwc-selected-toggle" hidden></button>
+            <div class="emd-pwc-calc" id="emd-pwc-selected-calc" hidden></div>
         </div>
 
     </div>
