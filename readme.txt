@@ -3,10 +3,10 @@ Contributors: jasoncox
 Requires at least: 5.2
 Tested up to: 7.0
 Requires PHP: 7.4
-Stable tag: 2.2.7
+Stable tag: 2.2.8
 License: GPLv2 or later
 
-Displays today’s and yesterday’s EMD password based on lodge rules (UTC).
+Displays EMD passwords for today, yesterday, or a selected date based on lodge rules (UTC).
 
 == Description ==
 Use the shortcode `[emd_password_calc]` to render the calculator (UTC). It computes:
@@ -18,6 +18,9 @@ Use the shortcode `[emd_password_calc]` to render the calculator (UTC). It compu
 Password format: `<last digit of digit sum> <last digit of year> <day reversed>`.
 
 == Changelog ==
+= 2.2.8 =
+* Added a date picker below the existing calculations to show the password and calculation for any selected UTC date.
+
 = 2.2.7 =
 * Updated the bundled Plugin Update Checker library from 5.6 to 5.7.
 
