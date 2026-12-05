@@ -168,6 +168,10 @@ function renderCalc(el, data, dateLabel){
     }
     dateInput.addEventListener('input', updateSelectedDate);
     dateInput.addEventListener('change', updateSelectedDate);
+    if(!dateInput.value){
+      dateInput.value = `${datToday.yFull}-${datToday.m}-${datToday.d}`;
+    }
+    updateSelectedDate();
   }
 
   if(document.readyState === 'loading'){
