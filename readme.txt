@@ -1,15 +1,20 @@
-=== EMD Password Calculator ===
+=== EMD Password & Web Deflection Calculators ===
 Contributors: jasoncox
-Requires at least: 5.2
+Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.2.10
+Stable tag: 2.3.0
 License: GPLv2 or later
 
-Displays EMD passwords for today, yesterday, or a selected date based on lodge rules (UTC).
+Displays EMD passwords and web deflection and shim calculations for FDL, EVO, and Tier 4 locomotive engines.
 
 == Description ==
-Use the shortcode `[emd_password_calc]` to render the calculator (UTC). It computes:
+The combined plugin keeps both existing shortcodes:
+
+- `[emd_password_calc]` renders the EMD password calculator for today, yesterday, or a selected date (UTC).
+- `[web_deflection_calculator]` renders the Web Deflection & Shim Calculator. Its existing `type` and `title` attributes still work.
+
+The EMD calculator computes:
 - Digit sum of MM/DD/YY
 - Last digit of the sum
 - Last digit of the year
@@ -17,7 +22,16 @@ Use the shortcode `[emd_password_calc]` to render the calculator (UTC). It compu
 
 Password format: `<last digit of digit sum> <last digit of year> <day reversed>`.
 
+Under Settings > Locomotive Calculators, each calculator has its own tab with its shortcode, calculator version, details, and preview. The combined plugin version is shown above the tabs.
+
+To retire the standalone Web Deflection plugin, update this plugin to 2.3.0 or later first. While both are active, the standalone plugin continues serving `[web_deflection_calculator]`. After updating, deactivate the standalone plugin and verify the calculator and its reference images on the existing page. Keep the old plugin installed until that check passes.
+
 == Changelog ==
+= 2.3.0 =
+* Added Web Deflection & Shim Calculator 0.2.5, including its reference images, while preserving `[web_deflection_calculator]` and `[emd_password_calc]`.
+* Added separate settings tabs with versions, shortcodes, details, and previews.
+* Kept the standalone Web Deflection plugin in control of its shortcode until it is deactivated.
+
 = 2.2.10 =
 * Made the date picker easier to see on mobile and preselected today's UTC date.
 

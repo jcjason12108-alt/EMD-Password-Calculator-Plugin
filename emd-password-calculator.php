@@ -1,10 +1,10 @@
 <?php
 /**
- * Plugin Name: EMD Password Calculator
+ * Plugin Name: EMD Password & Web Deflection Calculators
  * Plugin URI: https://github.com/jcjason12108-alt/EMD-Password-Calculator-Plugin/
- * Description: Displays EMD passwords for today, yesterday, or a selected date (UTC), with calculation breakdowns.
- * Version: 2.2.10
- * Requires at least: 5.2
+ * Description: EMD password and FDL, EVO, and Tier 4 web deflection and shim calculators.
+ * Version: 2.3.0
+ * Requires at least: 6.0
  * Tested up to: 7.1
  * Requires PHP: 7.4
  * Author: Jason Cox
@@ -16,9 +16,24 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'EMD_PWC_VERSION', '2.2.10' );
+define( 'EMD_PWC_VERSION', '2.3.0' );
+define( 'EMD_PWC_EMD_VERSION', '2.2.10' );
 define( 'EMD_PWC_URL', plugin_dir_url( __FILE__ ) );
 define( 'EMD_PWC_PATH', plugin_dir_path( __FILE__ ) );
+
+require_once __DIR__ . '/includes/web-deflection-calculator.php';
+
+/** Let the standalone Web Deflection plugin serve its shortcode until it is deactivated. */
+function emd_pwc_boot_web_deflection() {
+    if ( class_exists( 'LL706_Web_Deflection_Calculator', false ) ) {
+        return;
+    }
+
+    if ( ! isset( $GLOBALS['emd_pwc_web_deflection_calculator'] ) ) {
+        $GLOBALS['emd_pwc_web_deflection_calculator'] = new EMD_PWC_Web_Deflection_Calculator();
+    }
+}
+add_action( 'plugins_loaded', 'emd_pwc_boot_web_deflection', 20 );
 
 require_once __DIR__ . '/plugin-update-checker/plugin-update-checker.php';
 
@@ -150,7 +165,7 @@ add_shortcode( 'emd_password_calc', 'emd_pwc_shortcode' );
  * Add shortcode info to the plugin row (Plugins page).
  */
 function emd_pwc_action_links( $links ) {
-    $links[] = '<span style="white-space:nowrap;">' . esc_html__( 'Shortcode:', 'emd-password-calculator' ) . ' <code>[emd_password_calc]</code></span>';
+    $links[] = '<span style="white-space:nowrap;">' . esc_html__( 'Shortcodes:', 'emd-password-calculator' ) . ' <code>[emd_password_calc]</code> <code>[web_deflection_calculator]</code></span>';
     return $links;
 }
 add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'emd_pwc_action_links' );
@@ -160,7 +175,7 @@ add_filter( 'plugin_action_links_' . plugin_basename( __FILE__ ), 'emd_pwc_actio
  */
 function emd_pwc_row_meta( $links, $file ) {
     if ( plugin_basename( __FILE__ ) === $file ) {
-        $links[] = '<span style="white-space:nowrap;">' . esc_html__( 'Shortcode:', 'emd-password-calculator' ) . ' <code>[emd_password_calc]</code></span>';
+        $links[] = '<span style="white-space:nowrap;">' . esc_html__( 'Shortcodes:', 'emd-password-calculator' ) . ' <code>[emd_password_calc]</code> <code>[web_deflection_calculator]</code></span>';
     }
     return $links;
 }
@@ -168,12 +183,12 @@ add_filter( 'plugin_row_meta', 'emd_pwc_row_meta', 10, 2 );
 
 
 /**
- * Admin: Settings page (Settings → EMD Password Calculator)
+ * Admin: Settings page (Settings → Locomotive Calculators)
  */
 function emd_pwc_admin_menu() {
     add_options_page(
-        __('EMD Password Calculator', 'emd-password-calculator'),
-        __('EMD Password Calc', 'emd-password-calculator'),
+        __('EMD Password & Web Deflection Calculators', 'emd-password-calculator'),
+        __('Locomotive Calculators', 'emd-password-calculator'),
         'manage_options',
         'emd-password-calculator',
         'emd_pwc_admin_page_render'
@@ -188,33 +203,80 @@ function emd_pwc_admin_enqueue($hook_suffix) {
     if ( 'settings_page_emd-password-calculator' === $hook_suffix && current_user_can( 'manage_options' ) ) {
         wp_enqueue_style('emd-pwc-admin', EMD_PWC_URL . 'assets/css/emd-pwc-admin.css', array(), EMD_PWC_VERSION);
         wp_enqueue_script('emd-pwc-admin', EMD_PWC_URL . 'assets/js/emd-pwc-admin.js', array(), EMD_PWC_VERSION, true);
+
+        if ( 'web' === emd_pwc_admin_current_tab() ) {
+            $calculator = $GLOBALS['emd_pwc_web_deflection_calculator']
+                ?? $GLOBALS['ll706_web_deflection_calculator']
+                ?? null;
+            if ( is_object( $calculator ) && is_callable( array( $calculator, 'enqueue_assets' ) ) ) {
+                $calculator->enqueue_assets();
+            }
+        }
     }
 }
 add_action('admin_enqueue_scripts', 'emd_pwc_admin_enqueue');
+
+function emd_pwc_admin_current_tab() {
+    $requested = isset( $_GET['tab'] ) ? wp_unslash( $_GET['tab'] ) : 'emd';
+    $tab = is_string( $requested ) ? sanitize_key( $requested ) : 'emd';
+    return in_array( $tab, array( 'emd', 'web' ), true ) ? $tab : 'emd';
+}
+
+function emd_pwc_admin_shortcode_row( $shortcode ) {
+    ?>
+    <div class="emd-pwc-shortcode-row">
+        <input type="text" class="regular-text code emd-pwc-shortcode-input" readonly value="<?php echo esc_attr( $shortcode ); ?>" />
+        <button type="button" class="button button-primary emd-pwc-copy"><?php echo esc_html__( 'Copy', 'emd-password-calculator' ); ?></button>
+        <span class="emd-pwc-copied" aria-live="polite" hidden><?php echo esc_html__( 'Copied!', 'emd-password-calculator' ); ?></span>
+    </div>
+    <?php
+}
 
 /**
  * Render the settings page.
  */
 function emd_pwc_admin_page_render() {
     if ( ! current_user_can('manage_options') ) { return; }
+
+    $tab = emd_pwc_admin_current_tab();
+    $base_url = admin_url( 'options-general.php?page=emd-password-calculator' );
     ?>
     <div class="wrap emd-pwc-admin-wrap">
-        <h1><?php echo esc_html__( 'EMD Password Calculator', 'emd-password-calculator' ); ?></h1>
-        <p class="description"><?php echo esc_html__( 'Use this shortcode anywhere:', 'emd-password-calculator' ); ?></p>
+        <h1><?php echo esc_html__( 'EMD Password & Web Deflection Calculators', 'emd-password-calculator' ); ?></h1>
+        <p class="description"><?php echo esc_html__( 'Combined plugin version', 'emd-password-calculator' ); ?> <?php echo esc_html( EMD_PWC_VERSION ); ?></p>
+        <nav class="nav-tab-wrapper" aria-label="<?php echo esc_attr__( 'Calculator settings', 'emd-password-calculator' ); ?>">
+            <a class="nav-tab<?php echo 'emd' === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'tab', 'emd', $base_url ) ); ?>" aria-current="<?php echo 'emd' === $tab ? 'page' : 'false'; ?>"><?php echo esc_html__( 'EMD Password', 'emd-password-calculator' ); ?></a>
+            <a class="nav-tab<?php echo 'web' === $tab ? ' nav-tab-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'tab', 'web', $base_url ) ); ?>" aria-current="<?php echo 'web' === $tab ? 'page' : 'false'; ?>"><?php echo esc_html__( 'Web Deflection & Shim', 'emd-password-calculator' ); ?></a>
+        </nav>
 
-        <div class="emd-pwc-shortcode-row">
-            <input type="text" class="regular-text code emd-pwc-shortcode-input" readonly value="<?php echo esc_attr( '[emd_password_calc]' ); ?>" />
-            <button type="button" class="button button-primary emd-pwc-copy"><?php echo esc_html__( 'Copy', 'emd-password-calculator' ); ?></button>
-            <span class="emd-pwc-copied" aria-live="polite" hidden><?php echo esc_html__( 'Copied!', 'emd-password-calculator' ); ?></span>
-        </div>
-
-        <hr />
-
-        <h2><?php echo esc_html__( 'Preview', 'emd-password-calculator' ); ?></h2>
-        <p class="description"><?php echo esc_html__( 'Calculation and preview use UTC.', 'emd-password-calculator' ); ?></p>
-        <div class="emd-pwc-preview">
-            <?php echo do_shortcode('[emd_password_calc]'); ?>
-        </div>
+        <?php if ( 'web' === $tab ) : ?>
+            <h2><?php echo esc_html__( 'Web Deflection & Shim Calculator', 'emd-password-calculator' ); ?></h2>
+            <p><strong><?php echo esc_html__( 'Calculator version:', 'emd-password-calculator' ); ?></strong> <?php echo esc_html( EMD_PWC_Web_Deflection_Calculator::VERSION ); ?></p>
+            <?php if ( class_exists( 'LL706_Web_Deflection_Calculator', false ) ) : ?>
+                <div class="notice notice-info inline"><p><?php echo esc_html__( 'The standalone Web Deflection plugin is active and still serves the shortcode. This combined plugin takes over after it is deactivated.', 'emd-password-calculator' ); ?></p></div>
+            <?php endif; ?>
+            <p><?php echo esc_html__( 'Calculates web deflection TIR and shim adjustments for FDL, EVO, and Tier 4 locomotive engines.', 'emd-password-calculator' ); ?></p>
+            <p class="description"><?php echo esc_html__( 'Use this shortcode on any page or post:', 'emd-password-calculator' ); ?></p>
+            <?php emd_pwc_admin_shortcode_row( '[web_deflection_calculator]' ); ?>
+            <p class="description"><?php echo esc_html__( 'Optional attributes: type="fdl", type="evo", type="tier4", and title="...".', 'emd-password-calculator' ); ?></p>
+            <hr />
+            <h2><?php echo esc_html__( 'Preview', 'emd-password-calculator' ); ?></h2>
+            <div class="emd-pwc-preview">
+                <?php echo do_shortcode( '[web_deflection_calculator]' ); ?>
+            </div>
+        <?php else : ?>
+            <h2><?php echo esc_html__( 'EMD Password Calculator', 'emd-password-calculator' ); ?></h2>
+            <p><strong><?php echo esc_html__( 'Calculator version:', 'emd-password-calculator' ); ?></strong> <?php echo esc_html( EMD_PWC_EMD_VERSION ); ?></p>
+            <p><?php echo esc_html__( 'Shows the password for today, yesterday, or a selected date, with a calculation breakdown. Dates use UTC.', 'emd-password-calculator' ); ?></p>
+            <p class="description"><?php echo esc_html__( 'Use this shortcode on any page or post:', 'emd-password-calculator' ); ?></p>
+            <?php emd_pwc_admin_shortcode_row( '[emd_password_calc]' ); ?>
+            <hr />
+            <h2><?php echo esc_html__( 'Preview', 'emd-password-calculator' ); ?></h2>
+            <p class="description"><?php echo esc_html__( 'Calculation and preview use UTC.', 'emd-password-calculator' ); ?></p>
+            <div class="emd-pwc-preview">
+                <?php echo do_shortcode( '[emd_password_calc]' ); ?>
+            </div>
+        <?php endif; ?>
     </div>
     <?php
 }
